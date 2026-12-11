@@ -1,0 +1,510 @@
+```html
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0d0821" />
+  <meta name="description" content="C - GAMES 16-BIT: Retro Gaming Hub, eBay Price Tracker, Collection Manager & 16-Bit Arcade Mini-Game." />
+  <title>C - GAMES 16-BIT • Retro Gaming Hub</title>
+
+  <!-- Font pixel / retro da Google Fonts con fallback monospace -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS per layout fluido e responsive -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* =====================================================================
+       VARIABILI & ESTETICA 16-BIT CRT / RETRO ARCADE
+       ===================================================================== */
+    :root {
+      --bg-deep: #0b071c;
+      --bg-panel: #140d33;
+      --bg-card: #1b1244;
+      --border-pixel: #38267d;
+      --neon-cyan: #00f5d4;
+      --neon-pink: #ff2a85;
+      --neon-gold: #ffd166;
+      --neon-purple: #9b5de5;
+      --text-main: #f3efff;
+      --text-muted: #a699d6;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 20% 10%, rgba(155, 93, 229, 0.16), transparent 40%),
+        radial-gradient(circle at 80% 0%, rgba(0, 245, 212, 0.12), transparent 38%),
+        linear-gradient(180deg, #090617 0%, #100929 55%, #090514 100%);
+      min-height: 100vh;
+    }
+
+    .font-pixel {
+      font-family: 'Press Start 2P', monospace;
+      letter-spacing: 0.04em;
+      line-height: 1.5;
+    }
+
+    /* Overlay scanlines e curvatura CRT opzionale */
+    .crt-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      background:
+        linear-gradient(
+          rgba(18, 16, 16, 0) 50%,
+          rgba(0, 0, 0, 0.34) 50%
+        ),
+        linear-gradient(
+          90deg,
+          rgba(255, 0, 0, 0.03),
+          rgba(0, 255, 0, 0.015),
+          rgba(0, 0, 255, 0.03)
+        );
+      background-size: 100% 4px, 6px 100%;
+      box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.65);
+    }
+
+    body.crt-active .crt-overlay {
+      opacity: 1;
+    }
+
+    body.crt-active .crt-screen-glow {
+      text-shadow: 0 0 8px rgba(0, 245, 212, 0.35), 0 0 18px rgba(255, 42, 133, 0.2);
+    }
+
+    /* Cornici a cartuccia 16-bit */
+    .cartridge-box {
+      background: linear-gradient(180deg, rgba(27, 18, 68, 0.96) 0%, rgba(17, 11, 43, 0.98) 100%);
+      border: 2px solid var(--border-pixel);
+      border-radius: 14px;
+      box-shadow:
+        0 0 0 2px #090514,
+        0 10px 28px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .cartridge-box-cyan {
+      border-color: rgba(0, 245, 212, 0.55);
+      box-shadow:
+        0 0 0 2px #090514,
+        0 0 22px rgba(0, 245, 212, 0.14),
+        inset 0 1px 0 rgba(0, 245, 212, 0.2);
+    }
+
+    .cartridge-box-pink {
+      border-color: rgba(255, 42, 133, 0.6);
+      box-shadow:
+        0 0 0 2px #090514,
+        0 0 22px rgba(255, 42, 133, 0.14),
+        inset 0 1px 0 rgba(255, 42, 133, 0.2);
+    }
+
+    /* Pulsanti 16-bit con effetto pressione */
+    .btn-16bit {
+      border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 4px 0 rgba(7, 4, 20, 0.95), 0 6px 14px rgba(0, 0, 0, 0.45);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .btn-16bit:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-16bit:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(7, 4, 20, 0.95), 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Tab a cartuccia */
+    .tab-btn {
+      border-radius: 12px;
+      border: 2px solid #352473;
+      background: rgba(20, 13, 51, 0.9);
+      color: var(--text-muted);
+      box-shadow: 0 4px 0 #090515;
+      transition: all 0.14s ease;
+    }
+
+    .tab-btn:hover {
+      border-color: rgba(0, 245, 212, 0.5);
+      color: #ffffff;
+    }
+
+    .tab-btn.active-pink {
+      background: linear-gradient(135deg, #ff2a85 0%, #c81464 100%);
+      border-color: #ff85ba;
+      color: #ffffff;
+      box-shadow: 0 4px 0 #660631, 0 0 18px rgba(255, 42, 133, 0.35);
+    }
+
+    .tab-btn.active-cyan {
+      background: linear-gradient(135deg, #00b89c 0%, #007f6b 100%);
+      border-color: #7bfce8;
+      color: #06131c;
+      font-weight: 700;
+      box-shadow: 0 4px 0 #043b33, 0 0 18px rgba(0, 245, 212, 0.3);
+    }
+
+    .tab-btn.active-gold {
+      background: linear-gradient(135deg, #ffd166 0%, #e09f1f 100%);
+      border-color: #fff0bd;
+      color: #190f00;
+      box-shadow: 0 4px 0 #593b03, 0 0 18px rgba(255, 209, 102, 0.3);
+    }
+
+    .tab-btn.active-purple {
+      background: linear-gradient(135deg, #9b5de5 0%, #6930c3 100%);
+      border-color: #d2b4ff;
+      color: #ffffff;
+      box-shadow: 0 4px 0 #2e105e, 0 0 18px rgba(155, 93, 229, 0.35);
+    }
+
+    @keyframes blinkSlow {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.35; }
+    }
+
+    .blink-16bit {
+      animation: blinkSlow 1.4s infinite;
+    }
+
+    /* Canvas arcade responsive */
+    #arcadeCanvas {
+      display: block;
+      width: 100%;
+      height: 340px;
+      border-radius: 12px;
+      background: #070414;
+      border: 2px solid rgba(0, 245, 212, 0.45);
+      touch-action: none;
+    }
+
+    @media (min-width: 768px) {
+      #arcadeCanvas {
+        height: 390px;
+      }
+    }
+
+    /* Scrollbar discreta */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b071c;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #332270;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4e35a8;
+    }
+  </style>
+</head>
+<body class="crt-active">
+  <!-- Sovrapposizione scanlines CRT -->
+  <div id="crtOverlay" class="crt-overlay" aria-hidden="true"></div>
+
+  <!-- Contenitore principale -->
+  <div class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-7 space-y-5">
+
+    <!-- ===================================================================
+         HEADER PRINCIPALE 16-BIT & CONTROLLI SISTEMA
+         =================================================================== -->
+    <header class="cartridge-box cartridge-box-cyan p-4 sm:p-6 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <!-- Logo Floppy 16-bit SVG + Titolo -->
+        <div class="flex items-start sm:items-center gap-3.5 sm:gap-4">
+          <div class="shrink-0 p-2 rounded-xl bg-[#0b071c] border-2 border-[#00f5d4] shadow-[0_0_16px_rgba(0,245,212,0.25)]">
+            <svg width="54" height="54" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Icona Floppy Disk 16-bit">
+              <!-- Corpo floppy a pixel -->
+              <rect x="2" y="2" width="20" height="20" rx="2" fill="#231654" stroke="#00f5d4" stroke-width="2"/>
+              <rect x="6" y="3" width="11" height="6" fill="#e2dcff"/>
+              <rect x="13" y="4" width="3" height="4" fill="#231654"/>
+              <rect x="5" y="12" width="14" height="8" rx="1" fill="#ff2a85"/>
+              <rect x="7" y="14" width="10" height="2" fill="#ffd166"/>
+              <rect x="7" y="17" width="6" height="1.5" fill="#fff0bd"/>
+            </svg>
+          </div>
+
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="font-pixel text-lg sm:text-2xl text-[#ffd166] crt-screen-glow tracking-wide">
+                C - GAMES
+              </h1>
+              <span class="font-pixel text-[10px] sm:text-xs px-2.5 py-1 rounded-md bg-[#ff2a85] text-white border border-[#ff85ba]">
+                16-BIT
+              </span>
+            </div>
+            <p class="font-pixel text-[9px] sm:text-[10px] text-[#00f5d4] mt-1.5 break-words">
+              RETRO GAMING HUB • EBAY PRICE TRACKER • COLLECTION &amp; ARCADE
+            </p>
+          </div>
+        </div>
+
+        <!-- Pulsanti SFX / CRT / GITHUB PWA -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <button
+            id="btnSfxToggle"
+            type="button"
+            class="btn-16bit px-3.5 py-2.5 bg-[#25175c] text-[#d8ccff] font-pixel text-[10px] flex items-center gap-2"
+            aria-pressed="true"
+          >
+            <span id="sfxIcon">🔊</span>
+            <span id="sfxLabel">SFX ON</span>
+          </button>
+
+          <button
+            id="btnCrtToggle"
+            type="button"
+            class="btn-16bit px-3.5 py-2.5 bg-[#25175c] text-[#d8ccff] font-pixel text-[10px] flex items-center gap-2"
+            aria-pressed="true"
+          >
+            <span>📺</span>
+            <span id="crtLabel">CRT ON</span>
+          </button>
+
+          <button
+            id="btnGithubPwa"
+            type="button"
+            class="btn-16bit px-3.5 py-2.5 bg-gradient-to-r from-[#009e86] to-[#006f5e] text-white font-pixel text-[10px] flex items-center gap-2 border-[#68ffe7]"
+          >
+            <span>🚀</span>
+            <span>GITHUB / PWA</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra di stato sistema + Contatori live GIOCHI e VALORE -->
+      <div class="pt-3.5 border-t border-[#32216e] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-pixel text-[10px]">
+            <span class="inline-flex items-center gap-1.5 text-[#00f5d4]">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#00f5d4] shadow-[0_0_8px_#00f5d4]"></span>
+              SYSTEM READY
+            </span>
+            <span id="networkStatusBadge" class="text-[#9b5de5]">
+              ONLINE MODE
+            </span>
+          </div>
+          <p class="font-pixel text-[9px] sm:text-[10px] text-[#ffd166] blink-16bit">
+            PRESS START OR SELECT CARTRIDGE TAB
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 font-pixel text-[10px] sm:text-xs bg-[#0c071f] px-3.5 py-2.5 rounded-xl border border-[#352375]">
+          <div class="text-[#d6cbff]">
+            GIOCHI: <span id="headerGameCount" class="text-[#00f5d4] font-bold">0</span>
+          </div>
+          <span class="text-[#4a3694]">|</span>
+          <div class="text-[#d6cbff]">
+            VALORE: <span id="headerTotalValue" class="text-[#ffd166] font-bold">€0.00</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===================================================================
+         NAVIGAZIONE A 4 CARTUCCE / TAB
+         =================================================================== -->
+    <nav aria-label="Sezioni principali" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+      <button
+        type="button"
+        data-tab="rss"
+        class="tab-btn active-pink p-3 sm:p-3.5 font-pixel text-[10px] sm:text-xs flex items-center justify-center sm:justify-start gap-2 text-left"
+      >
+        <span>📰</span>
+        <span class="truncate">1. NOTIZIE RSS</span>
+      </button>
+
+      <button
+        type="button"
+        data-tab="ebay"
+        class="tab-btn p-3 sm:p-3.5 font-pixel text-[10px] sm:text-xs flex items-center justify-center sm:justify-start gap-2 text-left"
+      >
+        <span>💰</span>
+        <span class="truncate">2. PREZZI EBAY</span>
+      </button>
+
+      <button
+        type="button"
+        data-tab="collection"
+        class="tab-btn p-3 sm:p-3.5 font-pixel text-[10px] sm:text-xs flex items-center justify-center sm:justify-start gap-2 text-left"
+      >
+        <span>💾</span>
+        <span class="truncate">3. COLLEZIONE</span>
+      </button>
+
+      <button
+        type="button"
+        data-tab="arcade"
+        class="tab-btn p-3 sm:p-3.5 font-pixel text-[10px] sm:text-xs flex items-center justify-center sm:justify-start gap-2 text-left"
+      >
+        <span>🕹️</span>
+        <span class="truncate">4. MINI-GIOCO</span>
+      </button>
+    </nav>
+
+    <!-- ===================================================================
+         CONTENUTO DINAMICO DELLE TAB
+         =================================================================== -->
+    <main id="appMainContent" class="space-y-5">
+
+      <!-- -----------------------------------------------------------------
+           TAB 1: NOTIZIE RSS
+           ----------------------------------------------------------------- -->
+      <section id="panel-rss" class="tab-panel cartridge-box cartridge-box-pink p-4 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#342173] pb-3.5">
+          <div>
+            <h2 class="font-pixel text-sm sm:text-base text-[#ff66a8]">
+              NOTIZIE RETROGAMING LIVE (RSS)
+            </h2>
+            <p class="text-xs sm:text-sm text-[#b9addf] mt-1">
+              Ultime notizie dal mondo 8/16-bit, homebrew, restauri hardware e aste storiche.
+            </p>
+          </div>
+          <span id="rssModePill" class="self-start sm:self-center text-xs px-3 py-1 rounded-full bg-[#241659] text-[#ffd166] border border-[#5137ad] font-medium">
+            Archivio Curato / RSS
+          </span>
+        </div>
+
+        <!-- Controlli RSS -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+          <div class="md:col-span-5">
+            <label for="rssSourceSelect" class="block font-pixel text-[9px] sm:text-[10px] text-[#00f5d4] mb-2">
+              FONTE FEED RSS:
+            </label>
+            <select
+              id="rssSourceSelect"
+              class="w-full rounded-xl bg-[#0d0822] border-2 border-[#3b2782] px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#00f5d4]"
+            >
+              <option value="time-extension">Time Extension (Retro Gaming)</option>
+              <option value="nintendo-life-retro">Nintendo Life — Retro &amp; Classics</option>
+              <option value="segabits-16bit">16-Bit &amp; Sega/SNES Dispatch</option>
+              <option value="homebrew-crt">CRT, RGB Modding &amp; Homebrew</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-4">
+            <label for="rssFilterInput" class="block font-pixel text-[9px] sm:text-[10px] text-[#ffd166] mb-2">
+              FILTRA NOTIZIE:
+            </label>
+            <input
+              id="rssFilterInput"
+              type="text"
+              placeholder="Es. SNES, Mega Drive, CRT, asta..."
+              class="w-full rounded-xl bg-[#0d0822] border-2 border-[#3b2782] px-3.5 py-2.5 text-sm text-white placeholder-[#7666ad] focus:outline-none focus:border-[#ffd166]"
+            />
+          </div>
+
+          <div class="md:col-span-3">
+            <button
+              id="btnRefreshRss"
+              type="button"
+              class="btn-16bit w-full px-4 py-3 bg-gradient-to-r from-[#00b89c] to-[#00826e] text-[#06151c] font-bold font-pixel text-[10px] flex items-center justify-center gap-2 border-[#7cfce8]"
+            >
+              <span>🔄</span>
+              <span>AGGIORNA FEED</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Stato caricamento / fallback -->
+        <div id="rssStatusBanner" class="rounded-xl bg-[#0d0821] border border-[#342273] px-4 py-2.5 text-xs text-[#c7bcf0] flex flex-wrap items-center justify-between gap-2">
+          <span id="rssStatusText">Pronto. Premi "AGGIORNA FEED" per sincronizzare il feed selezionato.</span>
+          <span id="rssLastSync" class="text-[#00f5d4] font-mono">Sync: --:--</span>
+        </div>
+
+        <!-- Lista articoli -->
+        <div id="rssArticlesList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- -----------------------------------------------------------------
+           TAB 2: PREZZI EBAY
+           ----------------------------------------------------------------- -->
+      <section id="panel-ebay" class="tab-panel hidden cartridge-box cartridge-box-cyan p-4 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#342173] pb-3.5">
+          <div>
+            <h2 class="font-pixel text-sm sm:text-base text-[#00f5d4]">
+              PREZZI EBAY RETRO TRACKER
+            </h2>
+            <p class="text-xs sm:text-sm text-[#b9addf] mt-1">
+              Monitora le quotazioni di mercato delle cartucce e aggiorna i prezzi rilevati su eBay.
+            </p>
+          </div>
+          <span class="self-start sm:self-center text-xs px-3 py-1 rounded-full bg-[#0e2a38] text-[#00f5d4] border border-[#00f5d4]/40">
+            Salvato in localStorage
+          </span>
+        </div>
+
+        <!-- Statistiche Prezzi: Media, Minimo, Massimo -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div class="rounded-xl bg-[#0d0822] border-2 border-[#2d1e66] p-3.5">
+            <div class="font-pixel text-[9px] text-[#a699d6]">PREZZO MEDIO</div>
+            <div id="ebayStatAvg" class="font-pixel text-base sm:text-lg text-[#00f5d4] mt-1.5">€0.00</div>
+          </div>
+          <div class="rounded-xl bg-[#0d0822] border-2 border-[#2d1e66] p-3.5">
+            <div class="font-pixel text-[9px] text-[#a699d6]">MINIMO RILEVATO</div>
+            <div id="ebayStatMin" class="font-pixel text-base sm:text-lg text-[#ffd166] mt-1.5">€0.00</div>
+          </div>
+          <div class="rounded-xl bg-[#0d0822] border-2 border-[#2d1e66] p-3.5">
+            <div class="font-pixel text-[9px] text-[#a699d6]">MASSIMO RILEVATO</div>
+            <div id="ebayStatMax" class="font-pixel text-base sm:text-lg text-[#ff5ca2] mt-1.5">€0.00</div>
+          </div>
+        </div>
+
+        <!-- Ricerca e filtro piattaforma -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="ebaySearchInput" class="block font-pixel text-[9px] text-[#00f5d4] mb-1.5">
+              CERCA TITOLO:
+            </label>
+            <input
+              id="ebaySearchInput"
+              type="text"
+              placeholder="Es. Chrono Trigger, Sonic 2, Castlevania..."
+              class="w-full rounded-xl bg-[#0d0822] border-2 border-[#3b2782] px-3.5 py-2.5 text-sm text-white placeholder-[#7666ad] focus:outline-none focus:border-[#00f5d4]"
+            />
+          </div>
+
+          <div>
+            <label for="ebayPlatformFilter" class="block font-pixel text-[9px] text-[#ffd166] mb-1.5">
+              FILTRA PIATTAFORMA:
+            </label>
+            <select
+              id="ebayPlatformFilter"
+              class="w-full rounded-xl bg-[#0d0822] border-2 border-[#3b2782] px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#ffd166]"
+            >
+              <option value="ALL">Tutte le piattaforme</option>
+              <option value="SNES">Super Nintendo (SNES)</option>
+              <option value="Mega Drive">Sega Mega Drive</option>
+              <option value="NES">Nintendo NES</option>
+              <option value="PS1">PlayStation 1</option>
+              <option value="Game Boy">Game Boy / GBA</option>
+              <option value="N64">Nintendo 64</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Form aggiunta / aggiornamento quotazione eBay -->
+        <form id="ebayPriceForm" class="rounded-xl bg-[#0e0826] border-2 borde
